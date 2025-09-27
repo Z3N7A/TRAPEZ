@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>♠TRAPEZ♥</title>
+<style>
+  body {
+    margin: 0; font-family: monospace, monospace;
+    background-color: #0A5C0A;
+    color: gold;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #config-screen, #game-screen {
+    padding: 20px;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #config-screen {
+    color: gold;
+    max-width: 400px;
+    margin: auto;
+  }
+  #rules {
+    color: white;
+  }
+  label, p {
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  input[type=number] {
+    width: 60px;
+    font-size: 1.1em;
+    margin-left: 10px;
+  }
+  #startGameBtn {
+    margin-top: 20px;
+    background-color: gold;
+    color: #0A5C0A;
+    border: none;
+    font-weight: bold;
+    font-size: 1.2em;
+    cursor: pointer;
+    padding: 8px 15px;
+    border-radius: 5px;
+  }
+  #game-container {
+    display: flex;
+    flex-grow: 1;
+    gap: 10px;
+    overflow: hidden;
+  }
+  #board {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    color: gold;
+  }
+  #info-bar {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 15px;
+    font-weight: bold;
+  }
+  #player-hand {
+    margin-top: auto;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px;
+    border-top: 2px solid gold;
+    background: rgba(0, 0, 0, 0.2);
+  }
+  .card {
+    min-width: 45px;
+    min-height: 70px;
+    background: #FFFFFFDD;
+    border-radius: 8px;
+    border: 2px solid gold;
+    color: black;
+    font-weight: bold;
+    font-size: 1.3em;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 0.3s;
+    padding: 4px;
+  }
+  .card.red-suit {
+    color: red;
+  }
+  .card.joker {
+    color: purple;
+  }
+  .card.disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  #stack-deck {
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    margin-bottom: 15px;
+  }
+  .pile {
+    min-width: 60px;
+    min-height: 90px;
+    background: white;
+    border-radius: 8px;
+    border: 3px solid gold;
+    font-weight: bold;
+    font-size: 2em;
+    color: black;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    padding: 8px;
+  }
+  .pile.red-suit {
+    color: red;
+  }
+  .pile.joker {
+    color: purple;
+  }
+  #log-panel {
+    width: 320px;
+    background: #052803;
+    border-left: 4px solid gold;
+    overflow-y: auto;
+    padding: 15px;
+    font-size: 0.9em;
+    color: white;
+    font-family: monospace;
+  }
+  #log-panel p {
+    margin: 2px 0;
+  }
+  .label {
+    color: gold;
+  }
+  .number {
+    color: white;
+  }
+  .opponent {
+    color: silver;
+  }
+  .red-suit-text {
+    color: red;
+  }
+  #suit-selector {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #0A5C0A;
+    border: 3px solid gold;
+    padding: 20px;
+    border-radius: 12px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    z-index: 9999;
+  }
+  #suit-selector button {
+    min-width: 60px;
+    min-height: 70px;
+    font-size: 2em;
+    font-weight: bold;
+    border-radius: 8px;
+    border: 2px solid gold;
+    cursor: pointer;
+    user-select: none;
+    background: white;
+  }
+  #suit-selector button.red-suit {
+    color: red;
+  }
+  #turn-info {
+    font-size: 1.2em;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="config-screen">
+  <h1>TRAPEZ</h1>
+  <h2>Configure Game</h2>
+  <label for="playerCount">How many players? (2–5)
+    <input type="number" id="playerCount" min="2" max="5" value="3" />
+  </label>
+  <label for="handSize">Hand limit? (1–10)
+    <input type="number" id="handSize" min="1" max="10" value="5" />
+  </label>
+  <p>Mulligan?</p>
+  <label><input type="radio" name="mulligan" value="yes"> Yes</label>
+  <label><input type="radio" name="mulligan" value="no" checked> No</label>
+  <button id="startGameBtn">Start Game</button>
+
+  <p>
+    <button id="toggleRulesBtn" style="margin-top:10px; background:gold; color:#0A5C0A; border:none; padding:6px 12px; border-radius:6px; font-weight:bold; cursor:pointer;">
+      Show Rules & Terms
+    </button>
+  </p>
+
+  <div id="rules" style="display:none; max-height:320px; overflow-y:auto; background:#052803; padding:14px; border:3px double gold; border-radius:10px; margin-top:10px; font-size:0.9em; line-height:1.5; font-family:serif;">
+    
+    <h3 style="color:gold;">♠ ♥ Core Rules ♦ ♣</h3>
+    <p><strong>Deck:</strong> 52 cards (♥ ♦ ♠ ♣) plus 3 Jokers.</p>
+    <p><strong>Stack Zone:</strong> Played cards go here. The bottom card is “popped” from the deck and stays for the whole game.</p>
+    <p><strong>Setup:</strong> Deck is shuffled, one card popped, then cards are dealt round-robin to players.</p>
+    
+    <h3 style="color:gold;">♣ ♦ Winning ♥ ♠</h3>
+    <p><strong>Win:</strong> First player to empty their hand.</p>
+    <p><strong>Alt Win:</strong> If the deck runs out, the player with the fewest cards wins.</p>
+    <p><strong>Draw:</strong> If the deck is empty and all players have the same number of cards.</p>
+    
+    <h3 style="color:gold;">♥ ♠ Gameplay ♦ ♣</h3>
+    <p><strong>Legal Plays:</strong> Match the suit or rank of the top stack card, or play a wild (Ace/Joker). If no play is possible, draw a card. If that card is playable, play it immediately. The game automates drawing & playing the drawn card.</p>
+    
+    <h3 style="color:gold;">♦ ♣ Special Cards ♥ ♠</h3>
+    <p><strong>Aces:</strong> Always playable. No effect.</p>
+    <p><strong>Jacks:</strong> If played on another Jack → reverse turn order.</p>
+    <p><strong>Queens:</strong> If played on another Queen → Skip the next player’s turn.</p>
+    <p><strong>Kings:</strong> If played on another King → skip the next player, they draw 2.</p>
+    <p><strong>Jokers:</strong> Wild. Skip the next player, they draw 4. The Joker’s player chooses the next suit.</p>
+    
+    <h3 style="color:gold;">♠ ♥ Mulligan ♦ ♣</h3>
+    <p>At game start you may allow one mulligan: all hands are shuffled back into the deck and re-dealt (the popped card stays).</p>
+    
+    <h3 style="color:gold;">♣ ♦ Variants ♥ ♠</h3>
+    <ul style="padding-left:20px; margin:0;">
+      <li><strong>3:5:</strong> Standard (3 players, 5 cards).</li>
+      <li><strong>5:3:</strong> Reverse (5 players, 3 cards).</li>
+      <li><strong>FIVEZ:</strong> 5 players, 5 cards.</li>
+      <li><strong>BOMB:</strong> 2 players, 10 cards.</li>
+      <li><strong>WAR:</strong> Max settings (5 players, 10 cards).</li>
+      <li><strong>QUICKDRAW:</strong> 2 players, 1 card each.</li>
+      <li><strong>STANDOFF:</strong> 3 players, 1 card each.</li>
+    </ul>
+    <p><strong>COWBOY:</strong> Title for winning QUICKDRAW or STANDOFF by playing your only card.</p>
+  </div>
+</div>
+
+<div id="game-screen" style="display:none;">
+  <div id="game-container">
+    <div id="board">
+      <div id="info-bar">
+        <div><span class="label">Deck:</span> <span id="deckCount" class="number">0</span></div>
+        <div><span class="label">Stack Top:</span> <span id="stackTop"></span></div>
+        <div><span class="label">Turn:</span> <span id="turnCount" class="number">0</span></div>
+        <div><span class="label">Current Player:</span> <span id="currentPlayer" class="number">-</span></div>
+      </div>
+
+      <div id="stack-deck">
+        <div id="stackCard" class="pile"></div>
+        <div id="deckCard" class="pile">🂠</div>
+      </div>
+
+      <div id="opponent-info" style="margin-bottom: 10px;"></div>
+
+      <div id="turn-info"></div>
+
+      <div id="mulligan-prompt" style="display:none; text-align:center; margin: 10px 0;">
+        <p>Do you want to take a mulligan?</p>
+        <button id="mulligan-yes">Yes</button>
+        <button id="mulligan-no">No</button>
+      </div>
+
+      <div id="player-hand"></div>
+    </div>
+
+    <div id="log-panel" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</div>
+
+<div id="suit-selector">
+  <p class="label">Declare suit for Joker:</p>
+  <div style="display:flex; gap:12px;">
+    <button class="red-suit" data-suit="♥">♥</button>
+    <button data-suit="♠">♠</button>
+    <button class="red-suit" data-suit="♦">♦</button>
+    <button data-suit="♣">♣</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // Utility
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // Card Setup
+  const suits = ['♥','♦','♠','♣'];
+  const ranks = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const JOKER_COUNT = 3;
+
+  function createDeck() {
+    let deck = [];
+    for (let s of suits) for (let r of ranks) deck.push({rank: r, suit: s});
+    for (let i = 1; i <= JOKER_COUNT; i++) deck.push({rank: 'Joker', suit: null, id: `Joker${i}`});
+    return deck;
+  }
+
+  function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+      let j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+  }
+
+  // Game State
+  let hands = {};            // map playerName -> array of cards
+  let deck = [], stack = [];
+  let playQueue = [];        // queue: playQueue[0] is the current player
+  let playerCount = 3, handLimit = 5;
+  let mulliganAllowed = false, mulliganUsed = false;
+  let turnCounter = 0;
+  let gameOver = false;
+  let waitingForPlayer1Move = false;
+  let player1MoveResolve = null;
+
+  // Sound variables
+  const sound = new Audio('sounds/rules.wav');
+  const sound2 = new Audio('sounds/mulligan.wav');
+  const sound3 = new Audio('sounds/draw.wav');
+  const sound4 = new Audio('sounds/shuffle.wav');
+  const sound5 = new Audio('sounds/end.wav');
+
+
+  // DOM Elements
+  const configScreen = document.getElementById('config-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const startGameBtn = document.getElementById('startGameBtn');
+  const playerHandDiv = document.getElementById('player-hand');
+  const stackCardDiv = document.getElementById('stackCard');
+  const deckCountSpan = document.getElementById('deckCount');
+  const stackTopSpan = document.getElementById('stackTop');
+  const turnCountSpan = document.getElementById('turnCount');
+  const currentPlayerSpan = document.getElementById('currentPlayer');
+  const opponentInfoDiv = document.getElementById('opponent-info');
+  const logPanel = document.getElementById('log-panel');
+  const turnInfoDiv = document.getElementById('turn-info');
+  const suitSelector = document.getElementById('suit-selector');
+  const mulliganPrompt = document.getElementById('mulligan-prompt');
+  const mulliganYesBtn = document.getElementById('mulligan-yes');
+  const mulliganNoBtn = document.getElementById('mulligan-no');
+
+  document.getElementById('toggleRulesBtn').addEventListener('click', () => {
+    const rulesDiv = document.getElementById('rules');
+    const btn = document.getElementById('toggleRulesBtn');
+    if (rulesDiv.style.display === 'none') {
+      sound.play();
+      rulesDiv.style.display = 'block';
+      btn.textContent = 'Hide Rules & Terms';
+    } else {
+      rulesDiv.style.display = 'none';
+      btn.textContent = 'Show Rules & Terms';
+    }
+  });
+
+  // Helpers for display
+  function cardToText(card) {
+    if (!card) return '';
+    if (card.rank === 'Joker') {
+      return card.declaredSuit ? `Joker(${card.declaredSuit})` : 'Joker';
+    }
+    return `${card.rank}${card.suit}`;
+  }
+  function cardToHTML(card) {
+    if (!card) return '';
+    if (card.rank === 'Joker') return `<span style="color: purple;">Joker</span>`;
+    if (card.suit === '♥' || card.suit === '♦') return `<span style="color: red;">${card.rank}${card.suit}</span>`;
+    return `${card.rank}${card.suit}`;
+  }
+  function getCardClass(card) {
+    if (!card) return '';
+    if (card.rank === 'Joker') return 'joker';
+    if (card.suit === '♥' || card.suit === '♦') return 'red-suit';
+    return '';
+  }
+  function createCardElement(card, clickable = false) {
+    const div = document.createElement('div');
+    div.className = 'card ' + getCardClass(card);
+    div.textContent = cardToText(card);
+    if (!clickable) div.classList.add('disabled');
+    return div;
+  }
+  function log(text) {
+    const p = document.createElement('p');
+    p.innerHTML = text;
+    logPanel.appendChild(p);
+    logPanel.scrollTop = logPanel.scrollHeight;
+  }
+
+  // Game mechanics
+  function topCard() {
+    return stack[stack.length - 1];
+  }
+
+  function isPlayable(card, top) {
+    if (!card || !top) return false;
+    // Joker and Ace always playable
+    if (card.rank === 'Joker') return true;
+    if (card.rank === 'A') return true;
+    // If top is Joker with declaredSuit, match declared suit
+    if (top.rank === 'Joker' && top.declaredSuit) {
+      return card.suit === top.declaredSuit || card.rank === 'Joker' || card.rank === 'A';
+    }
+    // Normal: match rank or suit
+    return card.rank === top.rank || card.suit === top.suit;
+  }
+
+  function getPlayableCards(hand, top) {
+    return hand.filter(c => isPlayable(c, top));
+  }
+
+  // Game initialization functions
+  function initHands(playerNames) {
+    hands = {};
+    for (let name of playerNames) hands[name] = [];
+  }
+
+  function dealHandsToPlayers(playerNames, handLimit) {
+    // Deal round-robin from deck (pop from top of deck)
+    for (let i = 0; i < handLimit; i++) {
+      for (let p of playerNames) {
+        if (deck.length === 0) break;
+        hands[p].push(deck.pop());
+      }
+    }
+  }
+
+  function buildPlayers(count) {
+    const arr = [];
+    for (let i = 1; i <= count; i++) arr.push(`Player ${i}`);
+    return arr;
+  }
+
+  function randomizeOrder(players) {
+    const arr = players.slice();
+    shuffle(arr);
+    return arr;
+  }
+
+  // Rotate playQueue right by 1 (J on J effect)
+  function rotatePlayQueueRight() {
+    if (playQueue.length <= 1) return;
+    const last = playQueue.pop();
+    playQueue.unshift(last);
+  }
+
+  // Advance turn by skipCount (1 => next player, 2 => skip one)
+  function advanceTurnBy(skipCount = 1) {
+    for (let i = 0; i < skipCount; i++) {
+      const front = playQueue.shift();
+      playQueue.push(front);
+    }
+  }
+
+  function nextPlayerName() {
+    return playQueue[1 % playQueue.length];
+  }
+
+  function currentPlayerName() {
+    return playQueue[0];
+  }
+
+  // Drawing
+  function drawCardToPlayer(name, count = 1) {
+    for (let i = 0; i < count; i++) {
+      if (deck.length === 0) return false; // deck empty
+      hands[name].push(deck.pop());
+    }
+    return true;
+  }
+
+  // Apply special effects when a card is placed (card has been pushed to stack)
+  function applySpecialEffectOnPlay(card) {
+    // Check previous top (before play) was something? Many effects depend on "card played on same rank"
+    // We'll check top-1 (one below new top)
+    const newTop = card;
+    const prev = stack[stack.length - 2]; // may be undefined
+
+    // Joker effect (handled at play time because need to ask suit)
+    if (newTop.rank === 'Joker') {
+      // effect executed where Joker was played (caller should have set declaredSuit first)
+      // Skip next player and make them draw 4
+      const victim = playQueue[1 % playQueue.length];
+      log(`${victim} must draw 4 and is skipped due to Joker.`);
+      // Draw 4 for victim
+      const success = drawCardToPlayer(victim, 4);
+      if (!success) {
+        // deck empty => end condition will be checked by game flow
+        log("Deck ran out during Joker draw.");
+      }
+      // Skip them
+      advanceTurnBy(1); // skip the next player
+      return;
+    }
+
+    // Ace: no extra effect
+    if (newTop.rank === 'A') {
+      return;
+    }
+
+    // Face cards triggered only when played on same rank OR if initial stack (handled elsewhere)
+    if (newTop.rank === 'J' && prev && prev.rank === 'J') {
+      // J on J => rotate player order (as per rules). In 2-player game, acts as skip
+      if (playQueue.length === 2) {
+        // skip next player
+        log(`Jack on Jack: next player ${playQueue[1]} is skipped (2-player game).`);
+        advanceTurnBy(1);
+      } else {
+        log(`Jack on Jack: rotating player order.`);
+        rotatePlayQueueRight();
+      }
+      return;
+    }
+    if (newTop.rank === 'Q' && prev && prev.rank === 'Q') {
+      // Q on Q => skip next player's turn
+      const victim = playQueue[1 % playQueue.length];
+      log(`Queen on Queen: ${victim} is skipped.`);
+      advanceTurnBy(1); // skip
+      return;
+    }
+    if (newTop.rank === 'K' && prev && prev.rank === 'K') {
+      // K on K => skip next and next draws 2
+      const victim = playQueue[1 % playQueue.length];
+      log(`King on King: ${victim} is skipped and draws 2.`);
+      const success = drawCardToPlayer(victim, 2);
+      if (!success) log("Deck ran out during King draw.");
+      advanceTurnBy(1); // skip
+      return;
+    }
+
+    // If none of above, no special action
+  }
+
+  // When game starts and initial stack card may be special (activated immediately)
+  function processStartingStackEffect() {
+    const starter = topCard();
+    if (!starter) return;
+    if (starter.rank === 'Joker') {
+      // Joker activates immediately: ask Player 1 to declare suit? Rules said special effects activate,
+      // but if starting card is Joker we need someone to declare suit. We'll treat the deck setter
+      // (Player at playQueue[0]?) — based on your earlier description, the Joker effect should activate.
+      // We'll let the human (Player 1) choose if they are current player, otherwise the AI will choose suit.
+      log(`Starting card is Joker — its effect activates immediately.`);
+      // If current player is human, prompt for suit; else AI picks suit.
+      if (currentPlayerName() === 'Player 1') {
+        // show suit selector to human; this is synchronous in UI flow, so use a promise
+        return new Promise(resolve => {
+          showSuitSelector().then(suit => {
+            starter.declaredSuit = suit;
+            // apply Joker effect: next player draws 4 and is skipped
+            const victim = playQueue[1 % playQueue.length];
+            log(`${victim} must draw 4 and is skipped due to starting Joker.`);
+            drawCardToPlayer(victim, 4);
+            advanceTurnBy(1);
+            resolve();
+          });
+        });
+      } else {
+        // AI picks suit
+        const aiSuit = chooseSuitForJoker(currentPlayerName());
+        starter.declaredSuit = aiSuit;
+        const victim = playQueue[1 % playQueue.length];
+        log(`Starting Joker declared ${aiSuit} by ${currentPlayerName()}. ${victim} draws 4 and is skipped.`);
+        drawCardToPlayer(victim, 4);
+        advanceTurnBy(1);
+        return Promise.resolve();
+      }
+    }
+
+    // Face card starting effects: face cards activate if they're the starting card
+    if (starter.rank === 'J' || starter.rank === 'Q' || starter.rank === 'K') {
+      // treat as if it was played on same rank? Your rule: face cards can activate their effect if they are the first card in the stack zone at the beginning.
+      // So apply appropriate effects:
+      if (starter.rank === 'J') {
+        if (playQueue.length === 2) {
+          log(`Starting Jack: next player ${playQueue[1]} is skipped (2-player).`);
+          advanceTurnBy(1);
+        } else {
+          log(`Starting Jack: rotating player order.`);
+          rotatePlayQueueRight();
+        }
+      } else if (starter.rank === 'Q') {
+        const victim = playQueue[1 % playQueue.length];
+        log(`Starting Queen: ${victim} is skipped.`);
+        advanceTurnBy(1);
+      } else if (starter.rank === 'K') {
+        const victim = playQueue[1 % playQueue.length];
+        log(`Starting King: ${victim} draws 2 and is skipped.`);
+        drawCardToPlayer(victim, 2);
+        advanceTurnBy(1);
+      }
+    }
+
+    return Promise.resolve();
+  }
+
+  // UI updates
+  function updateUI() {
+    deckCountSpan.textContent = deck.length;
+    const top = topCard();
+    if (top) {
+      stackTopSpan.innerHTML = cardToHTML(top);
+      stackCardDiv.textContent = cardToText(top);
+      stackCardDiv.className = 'pile ' + getCardClass(top);
+    } else {
+      stackTopSpan.textContent = '';
+      stackCardDiv.textContent = '';
+      stackCardDiv.className = 'pile';
+    }
+
+    turnCountSpan.textContent = turnCounter;
+    currentPlayerSpan.textContent = currentPlayerName();
+
+    // Show opponent info (counts)
+    opponentInfoDiv.innerHTML = playQueue.map((name, i) => {
+      if (name === 'Player 1') return '';
+      return `<div class="opponent">${name} hand: <span class="number">${hands[name].length}</span> cards</div>`;
+    }).join('');
+
+    // If current player is Player 1, show their hand
+    playerHandDiv.innerHTML = '';
+    const current = currentPlayerName();
+    const topForPlayer = topCard();
+
+    // Only display Player 1's hand in UI
+    const displayHand = hands['Player 1'] || [];
+    displayHand.forEach((card, idx) => {
+      const playable = isPlayable(card, topForPlayer);
+      const cardElem = createCardElement(card, playable && waitingForPlayer1Move);
+      if (playable && waitingForPlayer1Move) {
+        cardElem.addEventListener('click', () => onPlayerCardClick(idx));
+        cardElem.style.cursor = 'pointer';
+      } else {
+        cardElem.classList.add('disabled');
+      }
+      playerHandDiv.appendChild(cardElem);
+    });
+  }
+
+  // Suit selection UI returns a promise that resolves to the selected suit
+  function showSuitSelector() {
+    sound.play();
+    return new Promise(resolve => {
+      suitSelector.style.display = 'flex';
+      function cleanup() {
+        suitSelector.style.display = 'none';
+        const buttons = suitSelector.querySelectorAll('button');
+        buttons.forEach(b => b.onclick = null);
+      }
+      const buttons = suitSelector.querySelectorAll('button');
+      buttons.forEach(b => {
+        b.onclick = () => {
+          const s = b.getAttribute('data-suit');
+          cleanup();
+          resolve(s);
+        };
+      });
+    });
+  }
+
+  // AI logic - choose best among all legal moves
+  function chooseSuitForJoker(playerName) {
+    const cnt = { '♥':0, '♦':0, '♠':0, '♣':0 };
+    for (const c of hands[playerName]) if (c.suit) cnt[c.suit] = (cnt[c.suit] || 0) + 1;
+    let best = '♠', bestCount = -1;
+    for (let s of suits) {
+      if (cnt[s] > bestCount) { bestCount = cnt[s]; best = s; }
+    }
+    return best;
+  }
+
+  function rankValue(r) {
+    if (r === 'A') return 14;
+    if (r === 'K') return 13;
+    if (r === 'Q') return 12;
+    if (r === 'J') return 11;
+    return parseInt(r);
+  }
+
+  function chooseBestCard(playerName, legalMoves, top) {
+    // Score function
+    function scoreCard(card) {
+      let score = 0;
+      // Priority special cards
+      if (card.rank === 'Joker') score += 200;
+      else if (card.rank === 'A') score += 150;
+      else if ((card.rank === 'J' || card.rank === 'Q' || card.rank === 'K') && top && top.rank === card.rank) score += 120;
+      // Prefer cards that keep many same-suit cards (so choose card of suit that player has few of? Actually we want to KEEP suits we have many of)
+      const suitCounts = {};
+      for (const c of hands[playerName]) if (c.suit) suitCounts[c.suit] = (suitCounts[c.suit] || 0) + 1;
+      if (card.suit && suitCounts[card.suit]) score += suitCounts[card.suit] * 8; // keep suits with more left
+      // prefer to play ranks we have fewer duplicates of (so we keep sets)
+      const rankCounts = {};
+      for (const c of hands[playerName]) rankCounts[c.rank] = (rankCounts[c.rank] || 0) + 1;
+      if (rankCounts[card.rank]) score += (5 - rankCounts[card.rank]); // lower count -> slightly higher value to play
+      // small tie breaker by rank value
+      score += rankValue(card.rank) * 0.01;
+      return score;
+    }
+
+    let best = legalMoves[0];
+    let bestScore = scoreCard(best);
+    for (const c of legalMoves) {
+      const s = scoreCard(c);
+      if (s > bestScore) { best = c; bestScore = s; }
+    }
+    return best;
+  }
+
+  // Play a card (removes from player's hand and pushes to stack). Handles Joker suit selection for human.
+  async function playCard(playerName, cardIndexInHand) {
+    const card = hands[playerName][cardIndexInHand];
+    // Remove from hand and push to stack
+    hands[playerName].splice(cardIndexInHand, 1);
+    // If Joker played by human, prompt suit; if by AI, choose suit
+    if (card.rank === 'Joker') {
+      if (playerName === 'Player 1') {
+        // ask human via suit selector
+        const suit = await showSuitSelector();
+        card.declaredSuit = suit;
+        log(`${playerName} played Joker and declared ${suit}.`);
+      } else {
+        const suit = chooseSuitForJoker(playerName);
+        card.declaredSuit = suit;
+        log(`${playerName} played Joker and declared ${suit}.`);
+      }
+    } else {
+      log(`${playerName} played ${cardToHTML(card)}`);
+    }
+    stack.push(card);
+    // Apply special effects of the card that was just played
+    applySpecialEffectOnPlay(card);
+  }
+
+  // Human click handler for playing a card
+  function onPlayerCardClick(idx) {
+    if (!waitingForPlayer1Move) return;
+    const card = hands['Player 1'][idx];
+    const top = topCard();
+    if (!isPlayable(card, top)) return;
+    // resolve promise so the awaiting human-turn promise continues
+    waitingForPlayer1Move = false;
+    if (player1MoveResolve) {
+      player1MoveResolve({ action: 'play', index: idx });
+      player1MoveResolve = null;
+    }
+  }
+
+  // High-level player turn (handles Player 1 waiting via promise)
+  async function playerTurn(playerName) {
+    // check deck empty at start of turn
+    if (deck.length === 0) {
+      // deck empty => evaluate fewest cards winner (game flow will check and exit)
+      return;
+    }
+    const top = topCard();
+    const playable = getPlayableCards(hands[playerName], top);
+
+    if (playerName === 'Player 1') {
+      await sleep(800);
+      if (playable.length > 0) {
+        // Wait for player's click OR allow them to click immediately
+        waitingForPlayer1Move = true;
+        sound3.play();
+        updateUI();
+        // create promise
+        const move = await new Promise(resolve => {
+          player1MoveResolve = resolve;
+        });
+        // move {action: 'play', index: idx}
+        if (move && move.action === 'play') {
+          const idx = move.index;
+          await playCard('Player 1', idx);
+        }
+      } else {
+        // draw 1, if playable may play immediately
+        if (deck.length === 0) return;
+        const drawn = deck.pop();
+        hands['Player 1'].push(drawn);
+        log(`Player 1 drew a card (${cardToText(drawn)}).`);
+        await sleep(500);
+        if (isPlayable(drawn, top)) {
+          // allow immediate play (automatically play drawn card)
+          sound3.play();
+          const idx = hands['Player 1'].length - 1;
+          await playCard('Player 1', idx);
+        } else {
+          // end turn
+        }
+      }
+    } else {
+      // AI turn
+      await sleep(500); // small pause for readability
+      if (playable.length > 0) {
+        const best = chooseBestCard(playerName, playable, top);
+        // find index in hand
+        const idx = hands[playerName].findIndex(c => c === best);
+        if (idx !== -1) {
+          await playCard(playerName, idx);
+        } else {
+          // fallback: remove first playable
+          const idx2 = hands[playerName].findIndex(c => isPlayable(c, top));
+          if (idx2 !== -1) await playCard(playerName, idx2);
+        }
+      } else {
+        // draw 1
+        if (deck.length === 0) return;
+        const drawn = deck.pop();
+        hands[playerName].push(drawn);
+        log(`${playerName} drew a card (${cardToText(drawn)}).`);
+        await sleep(400);
+        if (isPlayable(drawn, top)) {
+          const idx = hands[playerName].length - 1;
+          await playCard(playerName, idx);
+        } else {
+          // nothing else
+        }
+      }
+    }
+  }
+
+  function checkForWinner() {
+    // If any player has empty hand => winner
+    for (const p of Object.keys(hands)) {
+      if (hands[p].length === 0) {
+        log(`${p} has emptied their hand and wins!`);
+        sound5.play();
+        gameOver = true;
+        return p;
+      }
+    }
+    // If deck empty => player with fewest cards wins
+    if (deck.length === 0) {
+      // find min
+      let min = Infinity, winner = null;
+      for (const p of Object.keys(hands)) {
+        if (hands[p].length < min) { min = hands[p].length; winner = p; }
+      }
+      log(`Deck is empty. ${winner} has the fewest cards (${min}) and wins!`);
+      sound5.play();
+      gameOver = true;
+      return winner;
+    }
+    return null;
+  }
+
+  // Main game loop
+  async function gameLoop() {
+    gameOver = false;
+    turnCounter = 0;
+    updateUI();
+
+    // If starting stack card has immediate effect, process it
+    await processStartingStackEffect();
+    updateUI();
+
+    while (!gameOver) {
+      const current = currentPlayerName();
+      turnCounter++;
+      turnInfoDiv.textContent = `${current}'s turn`;
+      updateUI();
+      log(`--- Turn ${turnCounter}: ${current} ---`);
+
+      await playerTurn(current);
+
+      // After the player's actions and any effects that advanced turn, check for winner
+      const winner = checkForWinner();
+      updateUI();
+      if (winner) break;
+
+      // If the last play applied special effect that already advancedTurnBy or rotated queue,
+      // we should just advance to next player normally now (unless the effect already advanced.)
+      // For simplicity, if the current player is still at playQueue[0] (i.e. they didn't get rotated to end),
+      // we will advance by 1 to move to next player.
+      // But careful: some effects already advanced the queue (like skip). To know whether effect advanced,
+      // we check whether current is still playQueue[0] (meaning effect didn't rotate/skip). We'll then advance normally.
+      if (playQueue[0] === current) {
+        // Normal advance by 1
+        advanceTurnBy(1);
+      } else {
+        // The queue was modified by an effect (skip/rotate), do not extra advance.
+      }
+
+      // Check deck empty mid-game
+      if (deck.length === 0) {
+        const w2 = checkForWinner();
+        if (w2) break;
+      }
+
+      updateUI();
+      // small pause between turns
+      await sleep(400);
+    }
+
+    turnInfoDiv.textContent = "Game Over";
+    updateUI();
+
+    //Back to Configurations
+    await sleep(3000); // wait 3 seconds
+    gameScreen.style.display = 'none';
+    configScreen.style.display = 'flex';
+  }
+
+  // Game start sequence (handles mulligan, dealing, etc.)
+  async function startGame() {
+    
+    // reset UI
+    logPanel.innerHTML = '';
+    deck = createDeck();
+    shuffle(deck);
+    sound4.play();
+
+    // The original spec: bottom card is placed into stack.
+    // We'll use deck.pop() as the bottom after shuffle (pop from end). That's consistent with shuffle randomness.
+    const bottomCard = deck.pop();
+    stack = [bottomCard];
+    log(`Initial stack card: ${cardToHTML(bottomCard)}`);
+
+    playerCount = Math.min(Math.max(parseInt(document.getElementById('playerCount').value), 2), 5);
+    handLimit = Math.min(Math.max(parseInt(document.getElementById('handSize').value), 1), 10);
+    mulliganAllowed = document.querySelector('input[name="mulligan"]:checked').value === 'yes';
+    mulliganUsed = false;
+
+    // Build players and randomize order
+    const allPlayers = buildPlayers(playerCount);
+    const randomized = randomizeOrder(allPlayers);
+    playQueue = randomized.slice(); // queue of player names, playQueue[0] is first to play
+    initHands(playQueue);
+    // Deal hands
+    dealHandsToPlayers(playQueue, handLimit);
+    log(`Players in order: ${playQueue.join(' → ')}`);
+
+    // Show config screen -> game screen
+    configScreen.style.display = 'none';
+    gameScreen.style.display = 'flex';
+
+    updateUI();
+
+    // Mulligan prompt for Player 1 (only if allowed)
+    if (mulliganAllowed && !mulliganUsed) {
+      // show prompt only if Player 1 is in the game (it always is)
+      mulliganPrompt.style.display = 'block';
+      const choice = await new Promise(resolve => {
+        mulliganYesBtn.onclick = () => resolve('yes');
+        mulliganNoBtn.onclick = () => resolve('no');
+      });
+      mulliganPrompt.style.display = 'none';
+      if (choice === 'yes') {
+        sound2.play();
+        mulliganUsed = true;
+        log("Player 1 chose to mulligan.");
+        // Return all hands (except current stack top) to deck and reshuffle then redeal
+        // Gather all cards except stack top
+        const stackTopCard = stack.pop();
+        // collect all cards
+        deck = deck.concat(...Object.values(hands).flat());
+        // clear hands
+        for (const p of playQueue) hands[p] = [];
+        // put back stack top
+        stack = [stackTopCard];
+        shuffle(deck);
+        // redeal
+        dealHandsToPlayers(playQueue, handLimit);
+        log("Hands redealt after mulligan.");
+      } else {
+        log("Player 1 declined mulligan.");
+      }
+    }
+
+    // After mulligan, the game officially starts. If the starting stack card was special, its effect should trigger now.
+    updateUI();
+    await gameLoop();
+  }
+
+  // Start button
+  startGameBtn.addEventListener('click', startGame);
+})();
+</script>
+</body>
+</html>
